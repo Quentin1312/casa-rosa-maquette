@@ -111,6 +111,10 @@ h2 { margin: 0; font-family: 'Titan One', sans-serif; font-weight: 400; font-siz
 .o-wait { align-self: flex-start; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; background: #f3e6c8; color: var(--ink); }
 .o-act { margin-top: auto; padding-top: 6px; display: flex; gap: 8px; flex-wrap: wrap; }
 .o-act .btn { flex: 1 1 auto; min-height: 50px; padding: 0 18px; }
+.o-slot { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.o-slot input { height: 46px; flex: 1 1 110px; min-width: 90px; border: 1.5px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); padding: 0 12px; font-family: inherit; font-size: 16px; font-weight: 600; }
+.o-slot .btn { min-height: 46px; padding: 0 16px; font-size: 15px; }
+.o-edit { align-self: flex-start; min-height: 40px; padding: 0 14px; font-size: 14px; }
 .o-done { margin: auto 0 0; padding-top: 6px; font-weight: 800; color: var(--green); font-size: 16px; }
 .empty { padding: 28px 20px; text-align: center; }
 
@@ -376,7 +380,7 @@ Nom du plat — description</div>
   var $ = function (id) { return document.getElementById(id); };
   var LONG_DAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
   var LONG_MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-  var state = { code: '', semaines: {}, carte: { titre: '', entrees: [], plats: [], desserts: [] }, bloques: {}, today: '', weeks: [], week: '', dirty: false, busy: false, tab: '', jour: null, armed: null, sending: null, lastLoad: 0 };
+  var state = { code: '', semaines: {}, carte: { titre: '', entrees: [], plats: [], desserts: [] }, bloques: {}, today: '', weeks: [], week: '', dirty: false, busy: false, tab: '', jour: null, armed: null, sending: null, editSlot: null, slotSaving: null, lastLoad: 0 };
 
   function store(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   function read(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -574,6 +578,22 @@ Nom du plat — description</div>
       if (c.livraison && c.adresse) a.appendChild(el('p', 'o-info', c.adresse));
       if (c.paiement) a.appendChild(el('p', 'o-info', 'Paiement : ' + c.paiement.toLowerCase()));
       if (c.statut === 'En attente') a.appendChild(el('span', 'o-wait', 'Pas encore validée'));
+      // Modifier l'heure (créneau) — disponible pour livraison et retrait ; le client est prévenu par e-mail
+      var slotBox = el('div', 'o-slot');
+      if (state.editSlot === c.id) {
+        var inp = el('input'); inp.type = 'text'; inp.value = c.creneau || ''; inp.placeholder = 'ex. 12h00'; inp.maxLength = 20; inp.id = 'slotIn-' + c.id; inp.setAttribute('aria-label', 'Nouvelle heure');
+        slotBox.appendChild(inp);
+        if (state.slotSaving === c.id) {
+          var sv0 = el('button', 'btn green', 'Enregistrement…'); sv0.disabled = true; slotBox.appendChild(sv0);
+        } else {
+          var sv = el('button', 'btn green', 'Enregistrer'); sv.dataset.act = 'saveslot'; sv.dataset.id = c.id; slotBox.appendChild(sv);
+          var cx = el('button', 'btn line', 'Annuler'); cx.dataset.act = 'cancelslot'; slotBox.appendChild(cx);
+        }
+      } else {
+        var ed = el('button', 'btn line o-edit', c.creneau ? 'Modifier l’heure (' + c.creneau + ')' : 'Ajouter une heure'); ed.dataset.act = 'editslot'; ed.dataset.id = c.id; slotBox.appendChild(ed);
+      }
+      slotBox.querySelectorAll('button').forEach(function (x) { x.type = 'button'; });
+      a.appendChild(slotBox);
       if (!c.livraison) {
         if (c.prete) a.appendChild(el('p', 'o-done', '✓ E-mail envoyé à ' + c.prenom + ' · ' + c.prete));
         else {
@@ -596,7 +616,7 @@ Nom du plat — description</div>
   // Two taps: « Prête », then « Oui, prévenir » (the e-mail cannot be taken back)
   $('orders').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-act]');
-    if (!b || state.sending) return;
+    if (!b || state.sending || state.slotSaving) return;
     var id = Number(b.dataset.id), act = b.dataset.act;
     if (act === 'arm') {
       state.armed = id;
@@ -609,8 +629,35 @@ Nom du plat — description</div>
       renderJour();
     } else if (act === 'send') {
       sendReady(id);
+    } else if (act === 'editslot') {
+      state.editSlot = id; state.armed = null;
+      renderJour();
+      var f = $('slotIn-' + id); if (f) { f.focus(); try { f.select(); } catch (err) {} }
+    } else if (act === 'cancelslot') {
+      state.editSlot = null;
+      renderJour();
+    } else if (act === 'saveslot') {
+      saveSlot(id);
     }
   });
+  function saveSlot(id) {
+    var c = state.jour.commandes.filter(function (x) { return x.id === id; })[0] || { prenom: '', creneau: '' };
+    var inp = $('slotIn-' + id);
+    var val = inp ? inp.value.trim() : '';
+    if (!val) { cmdNote('Indique la nouvelle heure.', false); if (inp) inp.focus(); return; }
+    if (val === (c.creneau || '')) { state.editSlot = null; renderJour(); cmdNote('L’heure n’a pas changé.', true); return; }
+    state.slotSaving = id;
+    renderJour();
+    post({ action: 'creneau', code: state.code, id: id, creneau: val })
+      .then(function (res) {
+        state.slotSaving = null; state.editSlot = null;
+        if (!res.ok) { if (!codeError(res)) { cmdNote(res.error || 'Rien n’a été modifié : réessaie.', false); renderJour(); } return; }
+        setJour(res.jour);
+        cmdNote(res.mailed ? 'Nouvelle heure enregistrée : ' + c.prenom + ' reçoit un e-mail avec le nouvel horaire.'
+          : res.changed ? 'Nouvelle heure enregistrée (pas d’e-mail : commande sans adresse mail).' : 'L’heure n’a pas changé.', true);
+      })
+      .catch(function () { state.slotSaving = null; renderJour(); cmdNote('Pas de connexion : rien n’a été modifié. Réessaie.', false); });
+  }
   function sendReady(id) {
     var c = state.jour.commandes.filter(function (x) { return x.id === id; })[0] || { prenom: '' };
     state.armed = null;
