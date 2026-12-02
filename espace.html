@@ -115,6 +115,11 @@ h2 { margin: 0; font-family: 'Titan One', sans-serif; font-weight: 400; font-siz
 .o-slot input { height: 46px; flex: 1 1 110px; min-width: 90px; border: 1.5px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); padding: 0 12px; font-family: inherit; font-size: 16px; font-weight: 600; }
 .o-slot .btn { min-height: 46px; padding: 0 16px; font-size: 15px; }
 .o-edit { align-self: flex-start; min-height: 40px; padding: 0 14px; font-size: 14px; }
+.cmd-head-act { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.cmd-day { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; color: var(--muted); }
+.cmd-day select { height: 46px; border: 1.5px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); padding: 0 10px; font-family: inherit; font-size: 15px; font-weight: 600; }
+.cmd-banner { margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--cream); border: 1.5px solid var(--brass); font-size: 15px; display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; }
+.cmd-banner button { min-height: 38px; padding: 0 14px; }
 .o-done { margin: auto 0 0; padding-top: 6px; font-weight: 800; color: var(--green); font-size: 16px; }
 .empty { padding: 28px 20px; text-align: center; }
 
@@ -244,9 +249,13 @@ summary { cursor: pointer; font-weight: 700; font-size: 15px; min-height: 32px; 
             <h1>Les commandes du jour</h1>
             <p class="lead" id="cmdDate"></p>
           </div>
-          <button class="btn line" type="button" id="refresh" style="min-height:46px">Actualiser</button>
+          <div class="cmd-head-act">
+            <label class="cmd-day"><span>Jour</span><select id="cmdDay" aria-label="Choisir le jour des commandes"></select></label>
+            <button class="btn line" type="button" id="refresh" style="min-height:46px">Actualiser</button>
+          </div>
         </div>
-        <p class="muted small" style="margin:10px 0 0;max-width:62ch">Une commande à retirer est prête&nbsp;? Touche «&nbsp;Prête&nbsp;»&nbsp;: le client reçoit un e-mail pour venir la chercher.</p>
+        <p class="cmd-banner" id="cmdBanner" hidden></p>
+        <p class="muted small" style="margin:10px 0 0;max-width:62ch">Une commande à retirer est prête&nbsp;? Touche «&nbsp;Prête&nbsp;»&nbsp;: le client reçoit un e-mail pour venir la chercher. Pour une commande à venir, choisis le jour ci-dessus.</p>
         <div class="sum" id="cmdSum"></div>
         <p class="note" id="cmdNote" role="status" style="margin:0 0 12px"></p>
         <div class="orders" id="orders"></div>
@@ -380,7 +389,7 @@ Nom du plat — description</div>
   var $ = function (id) { return document.getElementById(id); };
   var LONG_DAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
   var LONG_MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-  var state = { code: '', semaines: {}, carte: { titre: '', entrees: [], plats: [], desserts: [] }, bloques: {}, today: '', weeks: [], week: '', dirty: false, busy: false, tab: '', jour: null, armed: null, sending: null, editSlot: null, slotSaving: null, lastLoad: 0 };
+  var state = { code: '', semaines: {}, carte: { titre: '', entrees: [], plats: [], desserts: [] }, bloques: {}, today: '', weeks: [], week: '', dirty: false, busy: false, tab: '', jour: null, armed: null, sending: null, editSlot: null, slotSaving: null, cmdDate: '', todayTodo: 0, lastLoad: 0 };
 
   function store(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   function read(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -501,8 +510,10 @@ Nom du plat — description</div>
     });
     $('bar').hidden = $('app').hidden || t !== 'menu';
     try { history.replaceState(null, '', '#' + t); } catch (e) {}
-    if (t === 'commandes' && state.code && Date.now() - state.lastLoad > 60000) refresh();
+    if (t === 'commandes' && state.code && Date.now() - state.lastLoad > 60000 && viewingToday() && !state.editSlot && !state.slotSaving) refresh();
   }
+  // Vrai si l'onglet Commandes montre aujourd'hui (et pas un autre jour qu'on consulte)
+  function viewingToday() { return !state.cmdDate || state.cmdDate === state.today; }
   TABS.forEach(function (p) { $(p[1]).addEventListener('click', function () { setTab(p[0]); }); });
   document.querySelector('.tabs').addEventListener('keydown', function (e) {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
@@ -527,6 +538,8 @@ Nom du plat — description</div>
   function setJour(j) {
     if (!j) return;
     state.jour = j;
+    state.cmdDate = j.date;
+    if (j.date === state.today) state.todayTodo = j.commandes.filter(function (c) { return !c.livraison && !c.prete; }).length;
     state.lastLoad = Date.now();
     renderJour();
   }
@@ -534,20 +547,30 @@ Nom du plat — description</div>
     var box = $('orders'), j = state.jour;
     box.innerHTML = '';
     $('cmdSum').innerHTML = '';
+    // Badge de l'onglet : toujours les retraits à prévenir d'AUJOURD'HUI, même si on consulte un autre jour
+    $('cmdCount').textContent = state.todayTodo ? String(state.todayTodo) : '';
+    $('tabCmd').setAttribute('aria-label', 'Commandes du jour' + (state.todayTodo ? ', ' + state.todayTodo + ' à préparer' : ''));
+    renderCmdDay();
     if (!j) {
       $('cmdDate').textContent = '';
-      $('cmdCount').textContent = '';
+      $('cmdBanner').hidden = true;
       box.appendChild(el('p', 'card empty muted', 'Les commandes ne sont pas disponibles pour l’instant.'));
       return;
     }
+    var isToday = j.date === state.today;
     var list = j.commandes;
     var pickups = list.filter(function (c) { return !c.livraison; });
-    var todo = pickups.filter(function (c) { return !c.prete; }).length;
+    var todo = isToday ? pickups.filter(function (c) { return !c.prete; }).length : 0;
     $('cmdDate').textContent = longDate(j.date);
-    $('cmdCount').textContent = todo ? String(todo) : '';
-    $('tabCmd').setAttribute('aria-label', 'Commandes du jour' + (todo ? ', ' + todo + ' à préparer' : ''));
+    var banner = $('cmdBanner');
+    if (isToday) { banner.hidden = true; banner.innerHTML = ''; }
+    else {
+      banner.hidden = false; banner.innerHTML = '';
+      banner.appendChild(el('span', '', 'Tu consultes le ' + longDate(j.date) + ' (commande à venir).'));
+      var back = el('button', 'btn line', 'Revenir à aujourd’hui'); back.type = 'button'; back.dataset.act = 'today'; banner.appendChild(back);
+    }
     if (!list.length) {
-      box.appendChild(el('p', 'card empty muted', 'Aucune commande pour aujourd’hui.'));
+      box.appendChild(el('p', 'card empty muted', isToday ? 'Aucune commande pour aujourd’hui.' : 'Aucune commande ce jour-là.'));
       return;
     }
     var meals = 0;
@@ -555,8 +578,10 @@ Nom du plat — description</div>
     var chip = function (n, label, cls) { var c = el('span', 'chip' + (cls ? ' ' + cls : '')); c.appendChild(el('b', '', String(n))); c.appendChild(document.createTextNode(label)); $('cmdSum').appendChild(c); };
     chip(list.length, list.length > 1 ? ' commandes' : ' commande');
     chip(meals, ' repas');
-    if (todo) chip(todo, todo > 1 ? ' retraits à prévenir' : ' retrait à prévenir', 'todo');
-    else if (pickups.length) chip('✓', pickups.length > 1 ? ' tous les clients prévenus' : ' client prévenu');
+    if (isToday) {
+      if (todo) chip(todo, todo > 1 ? ' retraits à prévenir' : ' retrait à prévenir', 'todo');
+      else if (pickups.length) chip('✓', pickups.length > 1 ? ' tous les clients prévenus' : ' client prévenu');
+    }
 
     list.forEach(function (c) {
       var a = el('article', 'order' + (c.livraison ? ' liv' : '') + (c.prete ? ' done' : ''));
@@ -594,7 +619,7 @@ Nom du plat — description</div>
       }
       slotBox.querySelectorAll('button').forEach(function (x) { x.type = 'button'; });
       a.appendChild(slotBox);
-      if (!c.livraison) {
+      if (!c.livraison && isToday) {
         if (c.prete) a.appendChild(el('p', 'o-done', '✓ E-mail envoyé à ' + c.prenom + ' · ' + c.prete));
         else {
           var act = el('div', 'o-act'), b;
@@ -648,7 +673,7 @@ Nom du plat — description</div>
     if (val === (c.creneau || '')) { state.editSlot = null; renderJour(); cmdNote('L’heure n’a pas changé.', true); return; }
     state.slotSaving = id;
     renderJour();
-    post({ action: 'creneau', code: state.code, id: id, creneau: val })
+    post({ action: 'creneau', code: state.code, id: id, date: state.cmdDate, creneau: val })
       .then(function (res) {
         state.slotSaving = null; state.editSlot = null;
         if (!res.ok) { if (!codeError(res)) { cmdNote(res.error || 'Rien n’a été modifié : réessaie.', false); renderJour(); } return; }
@@ -688,7 +713,42 @@ Nom du plat — description</div>
       .catch(function () { cmdNote('Pas de connexion : réessaie.', false); })
       .then(function () { btn.disabled = false; btn.textContent = 'Actualiser'; });
   }
-  $('refresh').addEventListener('click', refresh);
+  $('refresh').addEventListener('click', function () { if (state.cmdDate && state.cmdDate !== state.today) loadDay(state.cmdDate); else refresh(); });
+  // Choix du jour : consulter (et corriger l'heure) d'une commande d'un autre jour que celui du jour
+  function cmdDayOptions() {
+    var sel = $('cmdDay'); if (!sel) return;
+    var prev = state.cmdDate || state.today;
+    sel.innerHTML = '';
+    var DAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+    var first = state.today || new Date().toISOString().slice(0, 10), n = 0, added = 0, has = false;
+    while (added < 25 && n < 60) {
+      var ymd = addDays(first, n); n++;
+      var wd = new Date(ymd + 'T12:00:00Z').getUTCDay();
+      if (wd === 0 || wd === 6) continue;
+      var op = document.createElement('option'); op.value = ymd;
+      op.textContent = (ymd === state.today ? 'Aujourd’hui · ' : '') + DAYS[wd] + ' ' + dayNum(ymd) + ' ' + monthOf(ymd);
+      sel.appendChild(op); added++; if (ymd === prev) has = true;
+    }
+    sel.value = has ? prev : state.today;
+  }
+  function renderCmdDay() {
+    var sel = $('cmdDay'); if (!sel) return;
+    if (!sel.options.length) cmdDayOptions();
+    if (state.cmdDate) sel.value = state.cmdDate;
+  }
+  function loadDay(ymd) {
+    if (!ymd || state.slotSaving) return;
+    state.editSlot = null;
+    cmdNote('', true);
+    post({ action: 'jour', code: state.code, date: ymd })
+      .then(function (res) {
+        if (!res.ok) { if (!codeError(res)) cmdNote(res.error || 'Jour indisponible.', false); renderCmdDay(); return; }
+        setJour(res.jour);
+      })
+      .catch(function () { cmdNote('Pas de connexion : réessaie.', false); });
+  }
+  $('cmdDay').addEventListener('change', function () { loadDay(this.value); });
+  $('cmdBanner').addEventListener('click', function (e) { if (e.target.closest('button[data-act="today"]')) loadDay(state.today); });
 
   // ---------- Ajouter une commande à la main (ex. commandes entreprises reçues par mail) ----------
   function adDates() {
@@ -729,7 +789,7 @@ Nom du plat — description</div>
   });
   // Back on the page after a while (phone in the pocket): fresh list
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && state.code && state.tab === 'commandes' && Date.now() - state.lastLoad > 60000) refresh();
+    if (!document.hidden && state.code && state.tab === 'commandes' && Date.now() - state.lastLoad > 60000 && viewingToday() && !state.editSlot && !state.slotSaving) refresh();
   });
 
   // ---------- Weeks ----------
