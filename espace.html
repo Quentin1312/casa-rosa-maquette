@@ -120,6 +120,15 @@ h2 { margin: 0; font-family: 'Titan One', sans-serif; font-weight: 400; font-siz
 .cmd-day select { height: 46px; border: 1.5px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); padding: 0 10px; font-family: inherit; font-size: 15px; font-weight: 600; }
 .cmd-banner { margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--cream); border: 1.5px solid var(--brass); font-size: 15px; display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; }
 .cmd-banner button { min-height: 38px; padding: 0 14px; }
+.o-menu { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.o-menu input[type="text"], .o-menu input[type="number"] { height: 46px; border: 1.5px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); padding: 0 12px; font-family: inherit; font-size: 16px; font-weight: 600; width: 100%; box-sizing: border-box; }
+.o-menu .o-qty { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; color: var(--muted); align-self: flex-start; }
+.o-menu .o-qty input { width: 96px; }
+.o-menu .o-pain { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; align-self: flex-start; }
+.o-menu .o-pain input { width: 20px; height: 20px; }
+.o-menu-act { display: flex; gap: 8px; flex-wrap: wrap; }
+.o-menu-act .btn { flex: 1 1 auto; min-height: 46px; }
+.o-menu .o-edit { align-self: flex-start; }
 .o-done { margin: auto 0 0; padding-top: 6px; font-weight: 800; color: var(--green); font-size: 16px; }
 .empty { padding: 28px 20px; text-align: center; }
 
@@ -197,8 +206,10 @@ summary { cursor: pointer; font-weight: 700; font-size: 15px; min-height: 32px; 
 }
 @media (max-width: 480px) {
   .brand span { display: none; }
-  .tab { font-size: 16px; padding: 0 10px; min-width: 0; }
+  .tabs { gap: 4px; padding: 4px; }
+  .tab { font-size: 15px; padding: 0 11px; min-width: 0; flex: 1 0 auto; gap: 6px; }
   .tab .long { display: none; }
+  .count { min-width: 20px; height: 20px; font-size: 12px; padding: 0 6px; }
   .orders { grid-template-columns: minmax(0, 1fr); }
   .card { padding: 16px; }
   .bar .btn { padding: 0 18px; white-space: nowrap; flex: 0 0 auto; }
@@ -389,7 +400,7 @@ Nom du plat — description</div>
   var $ = function (id) { return document.getElementById(id); };
   var LONG_DAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
   var LONG_MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-  var state = { code: '', semaines: {}, carte: { titre: '', entrees: [], plats: [], desserts: [] }, bloques: {}, today: '', weeks: [], week: '', dirty: false, busy: false, tab: '', jour: null, armed: null, sending: null, editSlot: null, slotSaving: null, cmdDate: '', todayTodo: 0, lastLoad: 0 };
+  var state = { code: '', semaines: {}, carte: { titre: '', entrees: [], plats: [], desserts: [] }, bloques: {}, today: '', weeks: [], week: '', dirty: false, busy: false, tab: '', jour: null, armed: null, sending: null, editSlot: null, slotSaving: null, editCmd: null, cmdSaving: null, cmdDate: '', todayTodo: 0, lastLoad: 0 };
 
   function store(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   function read(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -510,7 +521,7 @@ Nom du plat — description</div>
     });
     $('bar').hidden = $('app').hidden || t !== 'menu';
     try { history.replaceState(null, '', '#' + t); } catch (e) {}
-    if (t === 'commandes' && state.code && Date.now() - state.lastLoad > 60000 && viewingToday() && !state.editSlot && !state.slotSaving) refresh();
+    if (t === 'commandes' && state.code && Date.now() - state.lastLoad > 60000 && viewingToday() && !state.editSlot && !state.slotSaving && !state.editCmd && !state.cmdSaving) refresh();
   }
   // Vrai si l'onglet Commandes montre aujourd'hui (et pas un autre jour qu'on consulte)
   function viewingToday() { return !state.cmdDate || state.cmdDate === state.today; }
@@ -619,6 +630,30 @@ Nom du plat — description</div>
       }
       slotBox.querySelectorAll('button').forEach(function (x) { x.type = 'button'; });
       a.appendChild(slotBox);
+      // Modifier le menu (quantité + entrée/plat/dessert + pain) — commandes à une seule ligne ; le client est prévenu par e-mail
+      if (c.lignes.length === 1) {
+        var L = c.lignes[0];
+        var menuBox = el('div', 'o-menu');
+        if (state.editCmd === c.id) {
+          var ql = el('label', 'o-qty'); ql.appendChild(el('span', '', 'Menus'));
+          var qi = el('input'); qi.type = 'number'; qi.min = '1'; qi.max = '500'; qi.value = String(L.q || 1); qi.id = 'qtyIn-' + c.id; qi.setAttribute('aria-label', 'Nombre de menus'); ql.appendChild(qi);
+          menuBox.appendChild(ql);
+          var mk = function (ph, val, idp) { var i = el('input'); i.type = 'text'; i.placeholder = ph; i.value = val || ''; i.maxLength = 120; i.id = idp + '-' + c.id; i.setAttribute('aria-label', ph); menuBox.appendChild(i); };
+          mk('Entrée', L.e, 'entIn'); mk('Plat', L.p, 'platIn'); mk('Dessert', L.d, 'desIn');
+          var pl = el('label', 'o-pain'); var pc = el('input'); pc.type = 'checkbox'; pc.id = 'painIn-' + c.id; pc.checked = !!L.pain; pl.appendChild(pc); pl.appendChild(el('span', '', 'Pain artisanal')); menuBox.appendChild(pl);
+          var mact = el('div', 'o-menu-act');
+          if (state.cmdSaving === c.id) { var s2 = el('button', 'btn green', 'Enregistrement…'); s2.disabled = true; mact.appendChild(s2); }
+          else {
+            var sc = el('button', 'btn green', 'Enregistrer le menu'); sc.dataset.act = 'savecmd'; sc.dataset.id = c.id; mact.appendChild(sc);
+            var cc = el('button', 'btn line', 'Annuler'); cc.dataset.act = 'cancelcmd'; mact.appendChild(cc);
+          }
+          menuBox.appendChild(mact);
+        } else {
+          var em = el('button', 'btn line o-edit', 'Modifier le menu'); em.dataset.act = 'editcmd'; em.dataset.id = c.id; menuBox.appendChild(em);
+        }
+        menuBox.querySelectorAll('button').forEach(function (x) { x.type = 'button'; });
+        a.appendChild(menuBox);
+      }
       if (!c.livraison && isToday) {
         if (c.prete) a.appendChild(el('p', 'o-done', '✓ E-mail envoyé à ' + c.prenom + ' · ' + c.prete));
         else {
@@ -641,7 +676,7 @@ Nom du plat — description</div>
   // Two taps: « Prête », then « Oui, prévenir » (the e-mail cannot be taken back)
   $('orders').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-act]');
-    if (!b || state.sending || state.slotSaving) return;
+    if (!b || state.sending || state.slotSaving || state.cmdSaving) return;
     var id = Number(b.dataset.id), act = b.dataset.act;
     if (act === 'arm') {
       state.armed = id;
@@ -663,8 +698,39 @@ Nom du plat — description</div>
       renderJour();
     } else if (act === 'saveslot') {
       saveSlot(id);
+    } else if (act === 'editcmd') {
+      state.editCmd = id; state.editSlot = null; state.armed = null;
+      renderJour();
+      var qf = $('qtyIn-' + id); if (qf) qf.focus();
+    } else if (act === 'cancelcmd') {
+      state.editCmd = null;
+      renderJour();
+    } else if (act === 'savecmd') {
+      saveCmd(id);
     }
   });
+  function saveCmd(id) {
+    var c = state.jour.commandes.filter(function (x) { return x.id === id; })[0];
+    if (!c || !c.lignes.length) return;
+    var qv = Math.floor(Number(($('qtyIn-' + id) || {}).value));
+    if (!(qv >= 1 && qv <= 500)) { cmdNote('Nombre de menus invalide (1 à 500).', false); return; }
+    var payload = { action: 'commande', code: state.code, id: id, date: state.cmdDate, qty: qv,
+      entree: (($('entIn-' + id) || {}).value || '').trim(),
+      plat: (($('platIn-' + id) || {}).value || '').trim(),
+      dessert: (($('desIn-' + id) || {}).value || '').trim(),
+      pain: !!($('painIn-' + id) || {}).checked };
+    state.cmdSaving = id;
+    renderJour();
+    post(payload)
+      .then(function (res) {
+        state.cmdSaving = null; state.editCmd = null;
+        if (!res.ok) { if (!codeError(res)) { cmdNote(res.error || 'Rien n’a été modifié : réessaie.', false); renderJour(); } return; }
+        setJour(res.jour);
+        cmdNote(res.mailed ? 'Menu modifié : ' + c.prenom + ' reçoit un e-mail avec la commande à jour.'
+          : 'Menu modifié (pas d’e-mail : commande sans adresse mail).', true);
+      })
+      .catch(function () { state.cmdSaving = null; renderJour(); cmdNote('Pas de connexion : rien n’a été modifié. Réessaie.', false); });
+  }
   function saveSlot(id) {
     var c = state.jour.commandes.filter(function (x) { return x.id === id; })[0] || { prenom: '', creneau: '' };
     var inp = $('slotIn-' + id);
@@ -789,7 +855,7 @@ Nom du plat — description</div>
   });
   // Back on the page after a while (phone in the pocket): fresh list
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && state.code && state.tab === 'commandes' && Date.now() - state.lastLoad > 60000 && viewingToday() && !state.editSlot && !state.slotSaving) refresh();
+    if (!document.hidden && state.code && state.tab === 'commandes' && Date.now() - state.lastLoad > 60000 && viewingToday() && !state.editSlot && !state.slotSaving && !state.editCmd && !state.cmdSaving) refresh();
   });
 
   // ---------- Weeks ----------
