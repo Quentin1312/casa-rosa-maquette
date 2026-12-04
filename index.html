@@ -465,7 +465,7 @@
                 <div style="display:flex">
                   <button sc-camel-on-click="{{ pickmenu }}" aria-pressed="{{ menuOn }}" style="background:{{ menuBg }};color:{{ menuFg }};padding:12px 16px;flex:1 1 0;min-width:0;appearance:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;font-family:'Bricolage Grotesque',sans-serif;transition:background .2s,color .2s">
                     <span style="font-family:'Titan One',sans-serif;font-weight:400;font-size:19px;line-height:1.05">Menu complet</span>
-                    <span style="font-size:13px;line-height:1.35">17,50 € · entrée, plat et dessert</span>
+                    <span style="font-size:13px;line-height:1.35">17,50 € · entrée, plat, dessert · pain offert</span>
                   </button>
                   <div style="width:0;border-left:1.5px solid #202820"></div>
                   <button sc-camel-on-click="{{ pickcarte }}" aria-pressed="{{ carteOn }}" style="background:{{ carteBg }};color:{{ carteFg }};padding:12px 16px;flex:1 1 0;min-width:0;appearance:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;font-family:'Bricolage Grotesque',sans-serif;transition:background .2s,color .2s">
@@ -490,7 +490,7 @@
               <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
                 <sc-if value="{{ notNoelDay }}" hint-placeholder-val="{{ true }}">
                 <button sc-camel-on-click="{{ togglePain }}" style="background:{{ painBg }};color:{{ painFg }};appearance:none;cursor:pointer;border:1.5px solid #202820;border-radius:999px;min-height:46px;padding:0 18px 0 8px;display:flex;align-items:center;gap:10px;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:15px;white-space:nowrap;transition:background .2s,color .2s">
-                  <span style="background:{{ painDot }};width:30px;height:30px;border-radius:50%;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;color:#f4f0e5">{{ painMark }}</span>Pain artisanal +1 €
+                  <span style="background:{{ painDot }};width:30px;height:30px;border-radius:50%;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;color:#f4f0e5">{{ painMark }}</span>{{ painLabel }}
                 </button>
                 </sc-if>
                 <div style="display:flex;align-items:center;gap:4px;border:1.5px solid #202820;border-radius:999px;padding:4px">
@@ -890,15 +890,6 @@
         <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase">Entreprises · administrations · collectivités</p>
         <h2 style="margin:0;font-family:'Titan One',sans-serif;font-weight:400;font-size:clamp(36px,4.4vw,58px);line-height:1;text-wrap:balance">Le déjeuner livré à votre équipe</h2>
         <p style="margin:0;font-size:17px;line-height:1.55;max-width:40ch;text-wrap:pretty">Je livre les repas aux entreprises, administrations et collectivités, et aux particuliers aussi. Dans Aurillac, livraison à vélo avec <strong style="font-weight:800">Cycl’of Course</strong> dans la mesure du possible : des coursiers en parcours de retour à l’emploi.</p>
-        <div style="display:flex;flex-direction:column;gap:8px;margin-top:2px">
-          <span style="font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#f4f0e5">Formules le midi</span>
-          <div style="display:flex;flex-wrap:wrap;gap:8px">
-            <span style="border:1.5px solid rgba(244,240,229,.5);border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px">Entrée + plat · 15,50 €</span>
-            <span style="border:1.5px solid rgba(244,240,229,.5);border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px">Plat + dessert · 15,50 €</span>
-            <span style="border:1.5px solid rgba(244,240,229,.5);border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px">Menu complet · 17,50 €</span>
-          </div>
-          <p style="margin:0;display:flex;align-items:center;gap:10px;font-size:14px"><span style="width:8px;height:8px;border-radius:50%;background:#B08D57;box-shadow:0 0 0 2px #114232;flex:0 0 auto"></span>Pain artisanal offert avec le menu complet</p>
-        </div>
         <p style="margin:0;display:flex;align-items:center;gap:10px;font-size:14px"><span style="width:8px;height:8px;border-radius:50%;background:#B08D57;box-shadow:0 0 0 2px #f4f0e5;flex:0 0 auto"></span>À vélo dans la mesure du possible · bassin aurillacois selon les secteurs</p>
         <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:6px"><button sc-camel-on-click="{{ askDelivery }}" style="display:inline-flex;align-items:center;justify-content:center;height:54px;padding:0 28px;border-radius:999px;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:16px;text-decoration:none;white-space:nowrap;cursor:pointer;appearance:none;flex:0 0 auto;border:0;background:#ffffff;color:#202820" style-hover="background:#8D1D2C;color:#ffffff">Demander la livraison</button></div>
       </div>
@@ -1374,6 +1365,7 @@ class Component extends DCLogic {
     const isCarte = formule === 'carte';
     // Menu complet = entrée + plat + dessert du jour, tout inclus d'office (rien à choisir). On choisit seulement à la carte et à Noël.
     const autoMenu = formule === 'menu';
+    const painFree = formule === 'menu'; // menu complet : pain inclus et offert (jamais facturé)
     const reset = { stamped: false, msg: '', hint: '', dayHint: '', truckGo: false };
     const sel = on => ({ bg: on ? '#202820' : 'transparent', fg: on ? '#f4f0e5' : '#202820' });
     const dayOf = y => dates.find(x => x.ymd === y) || { d: new Date(y + 'T12:00:00'), ymd: y, noel: N.dates.some(([nd]) => nd === y) };
@@ -1395,12 +1387,12 @@ class Component extends DCLogic {
     const itemsOf = l => optsFor(l.date).map(([, list], i) => l.sel[i] >= 0 ? list[Math.min(l.sel[i], list.length - 1)] : '');
     const supp = l => l.formule === 'noel' ? N.courses.reduce((s, [, list], i) => s + (l.sel[i] >= 0 ? list[l.sel[i]][1] : 0), 0) : 0;
     const unit = l => l.formule === 'carte' ? itemsOf(l).reduce((s, it, i) => s + (it ? PRICES[i] : 0), 0) : l.formule === 'noel' ? N.price + supp(l) : 17.5;
-    const lineTotal = l => l.qty * (unit(l) + (l.pain ? 1 : 0));
+    const lineTotal = l => l.qty * (unit(l) + (l.pain && l.formule !== 'menu' ? 1 : 0));
     const filled = l => l.formule === 'carte' ? l.sel.some(v => v >= 0) : l.sel.every(v => v >= 0);
     const formLabel = f => f === 'carte' ? 'À la carte' : f === 'noel' ? 'Menu de Noël' : 'Menu complet';
     const lineText = l => itemsOf(l).filter(Boolean).join(' · ') + (l.pain ? ' + pain' : '');
     // Menu complet : un plat à choix unique est inclus d'office ; un plat avec « ou » demande de choisir
-    const current = { date: ymd, formule, sel: autoMenu ? optsFor(ymd).map(([, list], i) => list.length > 1 ? c.ch[i] : 0) : c.ch.slice(), pain: !isNoelDay && c.pain, qty: c.qty };
+    const current = { date: ymd, formule, sel: autoMenu ? optsFor(ymd).map(([, list], i) => list.length > 1 ? c.ch[i] : 0) : c.ch.slice(), pain: !isNoelDay && (painFree || c.pain), qty: c.qty };
     const curStarted = current.sel.some(v => v >= 0), curOk = filled(current);
     const lines = [...c.cart, ...(curOk ? [current] : [])];
     const days = [...new Set(lines.map(l => l.date))].sort();
@@ -1464,7 +1456,7 @@ class Component extends DCLogic {
       const items = itemsOf(current);
       tLines = optsFor(ymd).map(([k], i) => ({ k, v: items[i] || '—', ...noRm })).filter((l, i) => !isCarte || items[i] || !curStarted);
       if (isCarte && !curStarted) tLines = [{ k: 'À la carte', v: 'Choisissez vos plats', ...noRm }];
-      if (current.pain) tLines.push({ k: 'En plus', v: 'Pain artisanal', ...noRm });
+      if (current.pain) tLines.push({ k: 'En plus', v: painFree ? 'Pain artisanal · offert' : 'Pain artisanal', ...noRm });
     }
     if (isLiv) tLines.push({ k: 'Livraison', v: (livOk ? geo.label + ' · ' + fmt(geo.fee) : livOut ? 'Hors zone — non livrable' : 'Zone selon votre adresse') + (slotDays.some(y => c.slots[y]) ? ' · ' + slotDays.map(y => c.slots[y]).filter(Boolean).join(', ') : ''), ...noRm });
     if (pickupOn && slotDays.some(y => c.slots[y])) tLines.push({ k: 'Heure de retrait', v: slotDays.map(y => c.slots[y]).filter(Boolean).join(', '), ...noRm });
@@ -1512,9 +1504,10 @@ class Component extends DCLogic {
           pick: () => { if (!full(label, y)) this.setCmd({ slots: { ...c.slots, [y]: label }, ...reset }); } })),
       })),
       pays: PAYS.map((label, i) => ({ label, ...sel(i === c.pay), pick: () => this.setCmd({ pay: i, ...reset }) })),
-      painBg: c.pain ? '#202820' : 'transparent', painFg: c.pain ? '#f4f0e5' : '#202820',
-      painDot: c.pain ? '#8D1D2C' : 'transparent', painMark: c.pain ? '✓' : '',
-      togglePain: () => this.setCmd({ pain: !c.pain, ...reset }),
+      painBg: (painFree || c.pain) ? '#202820' : 'transparent', painFg: (painFree || c.pain) ? '#f4f0e5' : '#202820',
+      painDot: (painFree || c.pain) ? '#8D1D2C' : 'transparent', painMark: (painFree || c.pain) ? '✓' : '',
+      painLabel: painFree ? 'Pain artisanal · offert' : 'Pain artisanal +1 €',
+      togglePain: () => { if (painFree) return; this.setCmd({ pain: !c.pain, ...reset }); },
       qtyLabel: c.qty + ' repas',
       qtyMinus: () => this.setCmd({ qty: Math.max(1, c.qty - 1), ...reset }),
       qtyPlus: () => this.setCmd({ qty: Math.min(50, c.qty + 1), ...reset }),
@@ -1680,7 +1673,7 @@ class Component extends DCLogic {
       lDate: days.length > 1 ? days.map(shortDay).join(', ') : longDay(days[0] || ymd),
       mealsLabel: meals + ' repas',
       ly: c.ly, lt: c.lt, lo: c.lo,
-      breadT: c.pain && !isNoelDay ? 'translate(54px, 0) rotate(-14deg)' : 'translate(-60px, 10px) rotate(0deg)', breadO: c.pain && !isNoelDay ? 1 : 0,
+      breadT: (painFree || c.pain) && !isNoelDay ? 'translate(54px, 0) rotate(-14deg)' : 'translate(-60px, 10px) rotate(0deg)', breadO: (painFree || c.pain) && !isNoelDay ? 1 : 0,
       qtyMany: meals > 1, qtyX: '× ' + meals,
       stO: c.stamped ? 1 : 0, stT: c.stamped ? 'rotate(-9deg) scale(1)' : 'rotate(-9deg) scale(1.6)',
     };
