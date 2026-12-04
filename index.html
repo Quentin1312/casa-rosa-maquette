@@ -890,6 +890,14 @@
         <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase">Entreprises · administrations · collectivités</p>
         <h2 style="margin:0;font-family:'Titan One',sans-serif;font-weight:400;font-size:clamp(36px,4.4vw,58px);line-height:1;text-wrap:balance">Le déjeuner livré à votre équipe</h2>
         <p style="margin:0;font-size:17px;line-height:1.55;max-width:40ch;text-wrap:pretty">Je livre les repas aux entreprises, administrations et collectivités, et aux particuliers aussi. Dans Aurillac, livraison à vélo avec <strong style="font-weight:800">Cycl’of Course</strong> dans la mesure du possible : des coursiers en parcours de retour à l’emploi.</p>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:2px">
+          <span style="font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#B08D57">Formules le midi</span>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <span style="border:1.5px solid rgba(244,240,229,.5);border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px">Entrée + plat · 15,50 €</span>
+            <span style="border:1.5px solid rgba(244,240,229,.5);border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px">Plat + dessert · 15,50 €</span>
+            <span style="border:1.5px solid rgba(244,240,229,.5);border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px">Menu complet · 17,50 €</span>
+          </div>
+        </div>
         <p style="margin:0;display:flex;align-items:center;gap:10px;font-size:14px"><span style="width:8px;height:8px;border-radius:50%;background:#B08D57;box-shadow:0 0 0 2px #f4f0e5;flex:0 0 auto"></span>À vélo dans la mesure du possible · bassin aurillacois selon les secteurs</p>
         <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:6px"><button sc-camel-on-click="{{ askDelivery }}" style="display:inline-flex;align-items:center;justify-content:center;height:54px;padding:0 28px;border-radius:999px;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:16px;text-decoration:none;white-space:nowrap;cursor:pointer;appearance:none;flex:0 0 auto;border:0;background:#ffffff;color:#202820" style-hover="background:#8D1D2C;color:#ffffff">Demander la livraison</button></div>
       </div>
@@ -933,13 +941,6 @@
               <sc-for list="{{ carteDesserts }}" as="it" hint-placeholder-count="2">
                 <div style="display:flex;flex-direction:column;gap:1px"><span style="font-family:'Titan One',sans-serif;font-weight:400;font-size:17px;line-height:1.15;color:#114232">{{ it.nom }}</span><span style="font-size:13px;line-height:1.4">{{ it.desc }}</span></div>
               </sc-for>
-            </div>
-            <span style="width:60px;border-top:1.5px solid #B08D57"></span>
-            <div style="display:flex;flex-direction:column;gap:8px">
-              <span style="font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#8D1D2C">Formules entreprise · le midi</span>
-              <div style="display:flex;flex-direction:column;gap:1px"><span style="font-family:'Titan One',sans-serif;font-weight:400;font-size:17px;line-height:1.15;color:#114232">Entrée + plat · 15,50 €</span><span style="font-size:13px;line-height:1.4">L’entrée et le plat du jour</span></div>
-              <div style="display:flex;flex-direction:column;gap:1px"><span style="font-family:'Titan One',sans-serif;font-weight:400;font-size:17px;line-height:1.15;color:#114232">Plat + dessert · 15,50 €</span><span style="font-size:13px;line-height:1.4">Le plat et le dessert du jour</span></div>
-              <div style="display:flex;flex-direction:column;gap:1px"><span style="font-family:'Titan One',sans-serif;font-weight:400;font-size:17px;line-height:1.15;color:#114232">Menu complet · 17,50 €</span><span style="font-size:13px;line-height:1.4">Entrée, plat et dessert</span></div>
             </div>
             <span style="margin-top:4px;padding:8px 16px;border-radius:6px;background:#8D1D2C;color:#f4f0e5;font-family:'Titan One',sans-serif;font-weight:400;font-size:17px;line-height:1.2">Dès 7 personnes · tarif sur devis</span>
           </div>
