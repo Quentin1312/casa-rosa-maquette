@@ -462,13 +462,20 @@
                   </div>
                 </sc-if>
                 <sc-if value="{{ notNoelDay }}" hint-placeholder-val="{{ true }}">
-                <div style="display:flex">
-                  <button sc-camel-on-click="{{ pickmenu }}" aria-pressed="{{ menuOn }}" style="background:{{ menuBg }};color:{{ menuFg }};padding:12px 16px;flex:1 1 0;min-width:0;appearance:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;font-family:'Bricolage Grotesque',sans-serif;transition:background .2s,color .2s">
+                <div style="display:flex;flex-wrap:wrap">
+                  <button sc-camel-on-click="{{ pickmenu }}" aria-pressed="{{ menuOn }}" style="background:{{ menuBg }};color:{{ menuFg }};box-sizing:border-box;padding:12px 16px;flex:1 1 calc(50% - 1px);min-width:0;appearance:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;font-family:'Bricolage Grotesque',sans-serif;transition:background .2s,color .2s">
                     <span style="font-family:'Titan One',sans-serif;font-weight:400;font-size:19px;line-height:1.05">Menu complet</span>
                     <span style="font-size:13px;line-height:1.35">17,50 € · entrée, plat, dessert · pain offert</span>
                   </button>
-                  <div style="width:0;border-left:1.5px solid #202820"></div>
-                  <button sc-camel-on-click="{{ pickcarte }}" aria-pressed="{{ carteOn }}" style="background:{{ carteBg }};color:{{ carteFg }};padding:12px 16px;flex:1 1 0;min-width:0;appearance:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;font-family:'Bricolage Grotesque',sans-serif;transition:background .2s,color .2s">
+                  <button sc-camel-on-click="{{ pickep }}" aria-pressed="{{ epOn }}" style="background:{{ epBg }};color:{{ epFg }};box-sizing:border-box;padding:12px 16px;flex:1 1 calc(50% - 1px);min-width:0;appearance:none;border:0;border-left:1.5px solid #202820;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;font-family:'Bricolage Grotesque',sans-serif;transition:background .2s,color .2s">
+                    <span style="font-family:'Titan One',sans-serif;font-weight:400;font-size:19px;line-height:1.05;white-space:nowrap">Entrée + plat</span>
+                    <span style="font-size:13px;line-height:1.35">15,50 € · entrée et plat du jour</span>
+                  </button>
+                  <button sc-camel-on-click="{{ pickpd }}" aria-pressed="{{ pdOn }}" style="background:{{ pdBg }};color:{{ pdFg }};box-sizing:border-box;padding:12px 16px;flex:1 1 calc(50% - 1px);min-width:0;appearance:none;border:0;border-top:1.5px solid #202820;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;font-family:'Bricolage Grotesque',sans-serif;transition:background .2s,color .2s">
+                    <span style="font-family:'Titan One',sans-serif;font-weight:400;font-size:19px;line-height:1.05;white-space:nowrap">Plat + dessert</span>
+                    <span style="font-size:13px;line-height:1.35">15,50 € · plat et dessert du jour</span>
+                  </button>
+                  <button sc-camel-on-click="{{ pickcarte }}" aria-pressed="{{ carteOn }}" style="background:{{ carteBg }};color:{{ carteFg }};box-sizing:border-box;padding:12px 16px;flex:1 1 calc(50% - 1px);min-width:0;appearance:none;border:0;border-top:1.5px solid #202820;border-left:1.5px solid #202820;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;font-family:'Bricolage Grotesque',sans-serif;transition:background .2s,color .2s">
                     <span style="font-family:'Titan One',sans-serif;font-weight:400;font-size:19px;line-height:1.05;white-space:nowrap">À la carte</span>
                     <span style="font-size:13px;line-height:1.35">Entrée 3,50 · Plat 11,50 · Dessert 4,50</span>
                   </button>
@@ -1364,7 +1371,9 @@ class Component extends DCLogic {
     const formule = isNoelDay ? 'noel' : c.formule;
     const isCarte = formule === 'carte';
     // Menu complet = entrée + plat + dessert du jour, tout inclus d'office (rien à choisir). On choisit seulement à la carte et à Noël.
-    const autoMenu = formule === 'menu';
+    const INC = { menu: [0, 1, 2], ep: [0, 1], pd: [1, 2] };
+    const incOf = f => INC[f] || [0, 1, 2];
+    const autoMenu = formule === 'menu' || formule === 'ep' || formule === 'pd';
     const painFree = formule === 'menu'; // menu complet : pain inclus et offert (jamais facturé)
     const reset = { stamped: false, msg: '', hint: '', dayHint: '', truckGo: false };
     const sel = on => ({ bg: on ? '#202820' : 'transparent', fg: on ? '#f4f0e5' : '#202820' });
@@ -1386,20 +1395,20 @@ class Component extends DCLogic {
     // Order = saved menus + the menu being composed once it is complete (an empty menu never counts).
     const itemsOf = l => optsFor(l.date).map(([, list], i) => l.sel[i] >= 0 ? list[Math.min(l.sel[i], list.length - 1)] : '');
     const supp = l => l.formule === 'noel' ? N.courses.reduce((s, [, list], i) => s + (l.sel[i] >= 0 ? list[l.sel[i]][1] : 0), 0) : 0;
-    const unit = l => l.formule === 'carte' ? itemsOf(l).reduce((s, it, i) => s + (it ? PRICES[i] : 0), 0) : l.formule === 'noel' ? N.price + supp(l) : 17.5;
+    const unit = l => l.formule === 'carte' ? itemsOf(l).reduce((s, it, i) => s + (it ? PRICES[i] : 0), 0) : l.formule === 'noel' ? N.price + supp(l) : l.formule === 'ep' || l.formule === 'pd' ? 15.5 : 17.5;
     const lineTotal = l => l.qty * (unit(l) + (l.pain && l.formule !== 'menu' ? 1 : 0));
-    const filled = l => l.formule === 'carte' ? l.sel.some(v => v >= 0) : l.sel.every(v => v >= 0);
-    const formLabel = f => f === 'carte' ? 'À la carte' : f === 'noel' ? 'Menu de Noël' : 'Menu complet';
+    const filled = l => l.formule === 'carte' ? l.sel.some(v => v >= 0) : incOf(l.formule).every(i => l.sel[i] >= 0);
+    const formLabel = f => f === 'carte' ? 'À la carte' : f === 'noel' ? 'Menu de Noël' : f === 'ep' ? 'Entrée + plat' : f === 'pd' ? 'Plat + dessert' : 'Menu complet';
     const lineText = l => itemsOf(l).filter(Boolean).join(' · ') + (l.pain ? ' + pain' : '');
     // Menu complet : un plat à choix unique est inclus d'office ; un plat avec « ou » demande de choisir
-    const current = { date: ymd, formule, sel: autoMenu ? optsFor(ymd).map(([, list], i) => list.length > 1 ? c.ch[i] : 0) : c.ch.slice(), pain: !isNoelDay && (painFree || c.pain), qty: c.qty };
+    const current = { date: ymd, formule, sel: autoMenu ? optsFor(ymd).map(([, list], i) => !incOf(formule).includes(i) ? -1 : (list.length > 1 ? c.ch[i] : 0)) : c.ch.slice(), pain: !isNoelDay && (painFree || c.pain), qty: c.qty };
     const curStarted = current.sel.some(v => v >= 0), curOk = filled(current);
     const lines = [...c.cart, ...(curOk ? [current] : [])];
     const days = [...new Set(lines.map(l => l.date))].sort();
     const baseTotal = lines.reduce((s, l) => s + lineTotal(l), 0);
     const meals = lines.reduce((s, l) => s + l.qty, 0);
     const menusOn = y => lines.filter(l => l.date === y && l.formule !== 'carte').reduce((s, l) => s + l.qty, 0);
-    const missing = () => optsFor(ymd).filter((_, i) => current.sel[i] < 0).map(([k]) => k.toLowerCase()).join(', ');
+    const missing = () => optsFor(ymd).filter((_, i) => incOf(formule).includes(i) && current.sel[i] < 0).map(([k]) => k.toLowerCase()).join(', ');
     const emptyMenu = { ch: [-1, -1, -1], pain: false };
 
     // Delivery: communes, zones and slots per day (slots and taken slots come from the order script)
@@ -1454,7 +1463,7 @@ class Component extends DCLogic {
       if (curStarted && !curOk) tLines.push({ k: shortDay(ymd) + ' · en cours', v: 'Menu à compléter : ' + missing(), ...noRm });
     } else {
       const items = itemsOf(current);
-      tLines = optsFor(ymd).map(([k], i) => ({ k, v: items[i] || '—', ...noRm })).filter((l, i) => !isCarte || items[i] || !curStarted);
+      tLines = optsFor(ymd).map(([k], i) => ({ k, v: items[i] || '—', i, ...noRm })).filter(l => (isCarte || incOf(formule).includes(l.i)) && (!isCarte || items[l.i] || !curStarted));
       if (isCarte && !curStarted) tLines = [{ k: 'À la carte', v: 'Choisissez vos plats', ...noRm }];
       if (current.pain) tLines.push({ k: 'En plus', v: painFree ? 'Pain artisanal · offert' : 'Pain artisanal', ...noRm });
     }
@@ -1479,11 +1488,15 @@ class Component extends DCLogic {
       menuBg: sel(formule === 'menu').bg, menuFg: sel(formule === 'menu').fg,
       menuOn: String(formule === 'menu'), carteOn: String(isCarte),
       carteBg: sel(isCarte).bg, carteFg: sel(isCarte).fg,
+      epBg: sel(formule === 'ep').bg, epFg: sel(formule === 'ep').fg, epOn: String(formule === 'ep'),
+      pdBg: sel(formule === 'pd').bg, pdFg: sel(formule === 'pd').fg, pdOn: String(formule === 'pd'),
       platsHint: isNoelDay ? 'Choisissez votre entrée, votre plat et votre dessert, puis validez.'
         : isCarte ? 'Touchez les plats que vous voulez, puis validez le menu.'
         : optsFor(ymd).some(([, l]) => l.length > 1) ? 'Le menu du jour est inclus : touchez votre choix quand plusieurs sont proposés, choisissez la quantité, puis validez.'
-        : 'Le menu du jour est déjà inclus : entrée, plat et dessert. Choisissez la quantité, puis validez.',
+        : 'Le menu du jour est déjà inclus. Choisissez la quantité, puis validez.',
       pickmenu: () => this.setCmd({ formule: 'menu', ...reset }),
+      pickep: () => this.setCmd({ formule: 'ep', ...reset }),
+      pickpd: () => this.setCmd({ formule: 'pd', ...reset }),
       pickcarte: () => this.setCmd({ formule: 'carte', ch: [-1, -1, -1], ...reset }),
       notNoelDay: !isNoelDay, isNoelDay,
       noelHead: 'Formule complète · ' + N.price + ' €',
@@ -1513,13 +1526,14 @@ class Component extends DCLogic {
       qtyPlus: () => this.setCmd({ qty: Math.min(50, c.qty + 1), ...reset }),
       courses: optsFor(ymd).map(([k, list], i) => ({
         label: isCarte ? k + ' · ' + fmt(PRICES[i]) : k,
+        show: isCarte || incOf(formule).includes(i),
         opts: list.map((v, n) => {
           const multi = list.length > 1;
           const on = autoMenu ? (multi ? c.ch[i] === n : true) : c.ch[i] === n, x = isNoelDay ? N.courses[i][1][n] : null;
           return { v: v + (x && x[1] ? ' · +' + x[1] + ' €' : '') + (x && x[3] ? ' · végé' : ''), ...sel(on),
             pick: (autoMenu && !multi) ? () => {} : () => { const ch = c.ch.slice(); ch[i] = on ? -1 : n; this.setCmd({ ch, ...reset }); } };
         }),
-      })),
+      })).filter(co => co.show),
       // Validate the menu on screen: it joins the order and the form closes
       validate: () => {
         if (!curOk) { this.setCmd({ hint: curStarted ? 'Il manque encore : ' + missing() + '.' : 'Choisissez d’abord les plats de ce menu.' }); return; }
