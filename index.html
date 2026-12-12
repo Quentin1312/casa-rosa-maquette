@@ -94,6 +94,7 @@
         <nav style="display:flex;align-items:center;gap:32px">
           <div style="display:flex;align-items:center;gap:28px">
             <a href="#menu-semaine" style="color:#202820;text-decoration:none;font-weight:600;font-size:15px" style-hover="color:#8D1D2C">La semaine</a>
+            <a href="#carte" style="color:#202820;text-decoration:none;font-weight:600;font-size:15px" style-hover="color:#8D1D2C">La carte</a>
             <a href="#entreprises" style="color:#202820;text-decoration:none;font-weight:600;font-size:15px" style-hover="color:#8D1D2C">Entreprises</a>
             <a href="#ateliers" style="color:#202820;text-decoration:none;font-weight:600;font-size:15px" style-hover="color:#8D1D2C">Ateliers</a>
             <a href="#celine" style="color:#202820;text-decoration:none;font-weight:600;font-size:15px" style-hover="color:#8D1D2C">Céline</a>
@@ -117,6 +118,7 @@
       </div>
       <nav style="flex:1;display:flex;flex-direction:column;padding:28px 0 20px;border-top:1.5px solid #202820;margin-top:14px">
         <a href="#menu-semaine" sc-camel-on-click="{{ closeMenu }}" style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 4px;border-bottom:1.5px solid #202820;font-family:'Titan One',sans-serif;font-weight:400;font-size:28px;line-height:1.1;text-decoration:none;color:#202820">Menu de la semaine<span style="font-family:'Bricolage Grotesque',sans-serif;font-size:20px;color:#8D1D2C">→</span></a>
+        <a href="#carte" sc-camel-on-click="{{ closeMenu }}" style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 4px;border-bottom:1.5px solid #202820;font-family:'Titan One',sans-serif;font-weight:400;font-size:28px;line-height:1.1;text-decoration:none;color:#202820">La carte saisonnière<span style="font-family:'Bricolage Grotesque',sans-serif;font-size:20px;color:#8D1D2C">→</span></a>
         <a href="#engagements" sc-camel-on-click="{{ closeMenu }}" style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 4px;border-bottom:1.5px solid #202820;font-family:'Titan One',sans-serif;font-weight:400;font-size:28px;line-height:1.1;text-decoration:none;color:#202820">Engagements<span style="font-family:'Bricolage Grotesque',sans-serif;font-size:20px;color:#8D1D2C">→</span></a>
         <a href="#celine" sc-camel-on-click="{{ closeMenu }}" style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 4px;border-bottom:1.5px solid #202820;font-family:'Titan One',sans-serif;font-weight:400;font-size:28px;line-height:1.1;text-decoration:none;color:#202820">Céline<span style="font-family:'Bricolage Grotesque',sans-serif;font-size:20px;color:#8D1D2C">→</span></a>
         <a href="#entreprises" sc-camel-on-click="{{ closeMenu }}" style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 4px;border-bottom:1.5px solid #202820;font-family:'Titan One',sans-serif;font-weight:400;font-size:28px;line-height:1.1;text-decoration:none;color:#202820">Livraison<span style="font-family:'Bricolage Grotesque',sans-serif;font-size:20px;color:#8D1D2C">→</span></a>
@@ -721,6 +723,44 @@
     </sc-if>
   </section>
 
+  <section id="carte" data-screen-label="La carte" style="position:relative;background:#114232;color:#f4f0e5;padding:clamp(44px,7vh,76px) clamp(20px,5vw,64px);overflow:hidden;scroll-margin-top:80px;display:flex;flex-direction:column;align-items:center">
+    <div style="width:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:26px;text-align:center">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
+        <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#B08D57">Sur devis · dès 7 personnes</p>
+        <h2 style="margin:0;font-family:'Titan One',sans-serif;font-weight:400;font-size:clamp(36px,4.4vw,58px);line-height:1;text-wrap:balance">La carte saisonnière</h2>
+        <p style="margin:0;font-size:17px;line-height:1.6;max-width:46ch;text-wrap:pretty">Pour vos repas de groupe, un menu entrée-plat-dessert qui change avec la saison. Un seul choix de plat pour toute la tablée.</p>
+      </div>
+      <div style="flex:0 1 440px;width:100%;max-width:440px;margin:0 auto;transform:rotate(1.2deg)">
+        <div style="background:#fbf9f3;border:1.5px solid #202820;border-radius:6px;padding:12px;box-shadow:0 22px 30px -18px rgba(32,40,32,.45)">
+          <div style="border:1.5px solid #B08D57;border-radius:3px;padding:26px 22px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;color:#202820">
+            <span style="font-size:12px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:#114232">Carte saisonnière</span>
+            <span style="margin-top:-8px;font-family:'Titan One',sans-serif;font-weight:400;font-size:30px;line-height:1">{{ carteTitre }}</span>
+            <span style="width:60px;border-top:1.5px solid #B08D57"></span>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <span style="font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#8D1D2C">L’entrée</span>
+              <sc-for list="{{ carteEntrees }}" as="it" hint-placeholder-count="2">
+                <div style="display:flex;flex-direction:column;gap:1px"><span style="font-family:'Titan One',sans-serif;font-weight:400;font-size:17px;line-height:1.15;color:#114232">{{ it.nom }}</span><span style="font-size:13px;line-height:1.4">{{ it.desc }}</span></div>
+              </sc-for>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <span style="font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#8D1D2C">Le plat · un seul choix pour la tablée</span>
+              <sc-for list="{{ cartePlats }}" as="it" hint-placeholder-count="3">
+                <div style="display:flex;flex-direction:column;gap:1px"><span style="font-family:'Titan One',sans-serif;font-weight:400;font-size:17px;line-height:1.15;color:#114232">{{ it.nom }}</span><span style="font-size:13px;line-height:1.4">{{ it.desc }}</span></div>
+              </sc-for>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <span style="font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#8D1D2C">Le dessert · à partager, 7 parts</span>
+              <sc-for list="{{ carteDesserts }}" as="it" hint-placeholder-count="2">
+                <div style="display:flex;flex-direction:column;gap:1px"><span style="font-family:'Titan One',sans-serif;font-weight:400;font-size:17px;line-height:1.15;color:#114232">{{ it.nom }}</span><span style="font-size:13px;line-height:1.4">{{ it.desc }}</span></div>
+              </sc-for>
+            </div>
+            <span style="margin-top:4px;padding:8px 16px;border-radius:6px;background:#8D1D2C;color:#f4f0e5;font-family:'Titan One',sans-serif;font-weight:400;font-size:17px;line-height:1.2">Dès 7 personnes · tarif sur devis</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section id="engagements" data-screen-label="Engagements" style="position:relative;background:#ECE3CF;color:#202820;padding:clamp(48px,7vh,72px) clamp(20px,5vw,64px);min-height:{{ sectionMinH }};display:flex;align-items:center;overflow:hidden;scroll-margin-top:80px">
     <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}">
       <div aria-hidden="false" style="position:absolute;right:4%;top:7%;width:132px;background:#fbf9f3;border:1.5px solid #202820;border-radius:3px;padding:8px 8px 10px;transform:rotate(5deg);box-shadow:0 14px 18px -12px rgba(32,40,32,.45);display:flex;flex-direction:column;gap:7px;color:#202820">
@@ -904,8 +944,8 @@
   </section>
 
   <section id="evenements" data-screen-label="Événements" style="position:relative;background:#ECE3CF;color:#202820;padding:clamp(44px,7vh,76px) clamp(20px,5vw,64px);overflow:hidden;scroll-margin-top:80px">
-    <div style="width:100%;max-width:1160px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:40px 64px">
-      <div style="flex:1 1 340px;max-width:560px;display:flex;flex-direction:column;gap:16px">
+    <div style="width:100%;max-width:1160px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:40px 64px">
+      <div style="flex:1 1 340px;max-width:620px;display:flex;flex-direction:column;gap:16px">
         <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#8D1D2C">Particuliers · sur devis</p>
         <h2 style="margin:0;font-family:'Titan One',sans-serif;font-weight:400;font-size:clamp(36px,4.4vw,58px);line-height:1;text-wrap:balance">Vos fêtes, à votre table</h2>
         <p style="margin:0;font-size:17px;line-height:1.6;max-width:44ch;text-wrap:pretty">Anniversaires, repas de famille, réceptions : je prépare un repas sur mesure et je le livre sur place, en buffet chaud ou en buffet froid. À Aurillac, à Arpajon, et bien au-delà pour vos événements.</p>
@@ -916,34 +956,6 @@
           <span style="border:1.5px solid #202820;border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px">Dès 7 personnes</span>
         </div>
         <div style="margin-top:6px"><button sc-camel-on-click="{{ askEvent }}" style="display:inline-flex;align-items:center;justify-content:center;height:54px;padding:0 28px;border-radius:999px;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:16px;white-space:nowrap;cursor:pointer;appearance:none;border:0;background:#8D1D2C;color:#f4f0e5" style-hover="background:#202820;color:#f4f0e5">Demander un devis</button></div>
-      </div>
-      <div style="flex:0 1 440px;width:100%;max-width:440px;margin:0 auto;transform:rotate(1.2deg)">
-        <div style="background:#fbf9f3;border:1.5px solid #202820;border-radius:6px;padding:12px;box-shadow:0 22px 30px -18px rgba(32,40,32,.45)">
-          <div style="border:1.5px solid #B08D57;border-radius:3px;padding:26px 22px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center">
-            <span style="font-size:12px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:#114232">Carte saisonnière</span>
-            <span style="margin-top:-8px;font-family:'Titan One',sans-serif;font-weight:400;font-size:30px;line-height:1">{{ carteTitre }}</span>
-            <span style="width:60px;border-top:1.5px solid #B08D57"></span>
-            <div style="display:flex;flex-direction:column;gap:8px">
-              <span style="font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#8D1D2C">L’entrée</span>
-              <sc-for list="{{ carteEntrees }}" as="it" hint-placeholder-count="2">
-                <div style="display:flex;flex-direction:column;gap:1px"><span style="font-family:'Titan One',sans-serif;font-weight:400;font-size:17px;line-height:1.15;color:#114232">{{ it.nom }}</span><span style="font-size:13px;line-height:1.4">{{ it.desc }}</span></div>
-              </sc-for>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:8px">
-              <span style="font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#8D1D2C">Le plat · un seul choix pour la tablée</span>
-              <sc-for list="{{ cartePlats }}" as="it" hint-placeholder-count="3">
-                <div style="display:flex;flex-direction:column;gap:1px"><span style="font-family:'Titan One',sans-serif;font-weight:400;font-size:17px;line-height:1.15;color:#114232">{{ it.nom }}</span><span style="font-size:13px;line-height:1.4">{{ it.desc }}</span></div>
-              </sc-for>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:8px">
-              <span style="font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#8D1D2C">Le dessert · à partager, 7 parts</span>
-              <sc-for list="{{ carteDesserts }}" as="it" hint-placeholder-count="2">
-                <div style="display:flex;flex-direction:column;gap:1px"><span style="font-family:'Titan One',sans-serif;font-weight:400;font-size:17px;line-height:1.15;color:#114232">{{ it.nom }}</span><span style="font-size:13px;line-height:1.4">{{ it.desc }}</span></div>
-              </sc-for>
-            </div>
-            <span style="margin-top:4px;padding:8px 16px;border-radius:6px;background:#8D1D2C;color:#f4f0e5;font-family:'Titan One',sans-serif;font-weight:400;font-size:17px;line-height:1.2">Dès 7 personnes · tarif sur devis</span>
-          </div>
-        </div>
       </div>
     </div>
   </section>
