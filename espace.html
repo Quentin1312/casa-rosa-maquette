@@ -78,7 +78,8 @@ h2 { margin: 0; font-family: 'Titan One', sans-serif; font-weight: 400; font-siz
 
 /* Tabs */
 .tabs { display: flex; gap: 6px; padding: 5px; margin: 0 0 26px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--card); max-width: 680px; }
-@media (max-width: 700px) { .tab .long { display: none; } }
+.tab .short { display: none; }
+@media (max-width: 700px) { .tab .long { display: none; } .tab .short { display: inline; } }
 .tab { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font-family: inherit; font-weight: 700; font-size: 16px; cursor: pointer; white-space: nowrap; transition: background .2s, color .2s; }
 .tab:hover { background: #fff; }
 .tab[aria-selected="true"] { background: var(--green); color: var(--cream); }
@@ -131,6 +132,20 @@ h2 { margin: 0; font-family: 'Titan One', sans-serif; font-weight: 400; font-siz
 .o-menu .o-edit { align-self: flex-start; }
 .o-done { margin: auto 0 0; padding-top: 6px; font-weight: 800; color: var(--green); font-size: 16px; }
 .empty { padding: 28px 20px; text-align: center; }
+
+/* À facturer */
+.fac { border: 1.5px solid var(--ink); border-radius: 16px; background: #fff; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.fac.done { background: var(--card); border-color: var(--line); }
+.fac-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fac-raison { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.2; }
+.fac dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-size: 15px; }
+.fac dt { color: var(--muted); font-weight: 700; white-space: nowrap; }
+.fac dd { margin: 0; font-weight: 600; word-break: break-word; }
+.fac .fac-amount { font-family: 'Titan One', sans-serif; font-weight: 400; font-size: 22px; color: var(--green); }
+.fac-tva { margin: 0; font-size: 13px; color: var(--muted); }
+.fac-act { margin-top: auto; padding-top: 6px; display: flex; gap: 8px; flex-wrap: wrap; }
+.fac-act .btn { flex: 1 1 auto; min-height: 50px; padding: 0 18px; }
+.fac-done-tag { align-self: flex-start; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; background: #d9ecd9; color: var(--green); }
 
 /* Weeks */
 .weeks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 22px 0 18px; }
@@ -249,9 +264,10 @@ summary { cursor: pointer; font-weight: 700; font-size: 15px; min-height: 32px; 
         </div>
       </div>
       <div class="tabs" role="tablist" aria-label="Espace Céline">
-        <button class="tab" type="button" role="tab" id="tabCmd" aria-controls="paneCmd" aria-selected="true"><span>Commandes<span class="long"> du jour</span></span><span class="count" id="cmdCount"></span></button>
-        <button class="tab" type="button" role="tab" id="tabMenu" aria-controls="paneMenu" aria-selected="false"><span>Menu<span class="long"> de la semaine</span></span></button>
-        <button class="tab" type="button" role="tab" id="tabCarte" aria-controls="paneCarte" aria-selected="false"><span>Carte<span class="long"> saisonnière</span></span></button>
+        <button class="tab" type="button" role="tab" id="tabCmd" aria-controls="paneCmd" aria-selected="true"><span><span class="long">Commandes du jour</span><span class="short">Jour</span></span><span class="count" id="cmdCount"></span></button>
+        <button class="tab" type="button" role="tab" id="tabMenu" aria-controls="paneMenu" aria-selected="false"><span><span class="long">Menu de la semaine</span><span class="short">Menu</span></span></button>
+        <button class="tab" type="button" role="tab" id="tabCarte" aria-controls="paneCarte" aria-selected="false"><span><span class="long">Carte saisonnière</span><span class="short">Carte</span></span></button>
+        <button class="tab" type="button" role="tab" id="tabFacture" aria-controls="paneFacture" aria-selected="false"><span><span class="long">À facturer</span><span class="short">Factures</span></span><span class="count" id="factCount"></span></button>
       </div>
 
       <div id="paneCmd" role="tabpanel" aria-labelledby="tabCmd">
@@ -377,6 +393,17 @@ Nom du plat — description</div>
         </div>
       </div>
 
+      <div id="paneFacture" role="tabpanel" aria-labelledby="tabFacture" hidden>
+        <h1>Commandes à facturer</h1>
+        <p class="lead">Les commandes entreprises reçues par le site. Crée la facture dans Tiime, puis marque-la comme faite ici.</p>
+        <p class="note" id="factNote" role="status" style="margin:8px 0 14px"></p>
+        <div class="orders" id="factList"></div>
+        <details id="factDoneWrap" hidden style="margin-top:18px">
+          <summary>Déjà facturées</summary>
+          <div class="orders" id="factDone" style="margin-top:12px"></div>
+        </details>
+      </div>
+
       <p class="out"><a href="#" id="logout">Se déconnecter</a></p>
     </section>
   </div>
@@ -400,7 +427,7 @@ Nom du plat — description</div>
   var $ = function (id) { return document.getElementById(id); };
   var LONG_DAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
   var LONG_MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-  var state = { code: '', semaines: {}, carte: { titre: '', entrees: [], plats: [], desserts: [] }, bloques: {}, today: '', weeks: [], week: '', dirty: false, busy: false, tab: '', jour: null, armed: null, sending: null, editSlot: null, slotSaving: null, editCmd: null, cmdSaving: null, cmdDate: '', todayTodo: 0, lastLoad: 0 };
+  var state = { code: '', semaines: {}, carte: { titre: '', entrees: [], plats: [], desserts: [] }, bloques: {}, today: '', weeks: [], week: '', dirty: false, busy: false, tab: '', jour: null, armed: null, sending: null, editSlot: null, slotSaving: null, editCmd: null, cmdSaving: null, cmdDate: '', todayTodo: 0, lastLoad: 0, facturer: [], factLoaded: 0, factBusy: null };
 
   function store(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   function read(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -486,6 +513,7 @@ Nom du plat — description</div>
       setTab(h === 'menu' || h === 'commandes' ? h : state.jour && state.jour.commandes.length ? 'commandes' : 'menu');
       show('app');
       installTip();
+      loadFacturer();
     }).catch(function () {
       // No network (phone in the kitchen): the code stays saved and filled in, one tap to retry
       $('code').value = code;
@@ -511,7 +539,7 @@ Nom du plat — description</div>
   });
 
   // ---------- Tabs ----------
-  var TABS = [['commandes', 'tabCmd', 'paneCmd'], ['menu', 'tabMenu', 'paneMenu'], ['carte', 'tabCarte', 'paneCarte']];
+  var TABS = [['commandes', 'tabCmd', 'paneCmd'], ['menu', 'tabMenu', 'paneMenu'], ['carte', 'tabCarte', 'paneCarte'], ['facturer', 'tabFacture', 'paneFacture']];
   function setTab(t) {
     state.tab = t;
     TABS.forEach(function (p) {
@@ -522,6 +550,7 @@ Nom du plat — description</div>
     $('bar').hidden = $('app').hidden || t !== 'menu';
     try { history.replaceState(null, '', '#' + t); } catch (e) {}
     if (t === 'commandes' && state.code && Date.now() - state.lastLoad > 60000 && viewingToday() && !state.editSlot && !state.slotSaving && !state.editCmd && !state.cmdSaving) refresh();
+    if (t === 'facturer' && state.code && Date.now() - state.factLoaded > 30000 && !state.factBusy) loadFacturer();
   }
   // Vrai si l'onglet Commandes montre aujourd'hui (et pas un autre jour qu'on consulte)
   function viewingToday() { return !state.cmdDate || state.cmdDate === state.today; }
@@ -535,7 +564,7 @@ Nom du plat — description</div>
   });
   window.addEventListener('hashchange', function () {
     var h = location.hash.slice(1);
-    if (state.code && (h === 'menu' || h === 'commandes' || h === 'carte') && h !== state.tab) setTab(h);
+    if (state.code && (h === 'menu' || h === 'commandes' || h === 'carte' || h === 'facturer') && h !== state.tab) setTab(h);
   });
 
   // ---------- Today's orders ----------
@@ -857,6 +886,98 @@ Nom du plat — description</div>
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && state.code && state.tab === 'commandes' && Date.now() - state.lastLoad > 60000 && viewingToday() && !state.editSlot && !state.slotSaving && !state.editCmd && !state.cmdSaving) refresh();
   });
+
+  // ---------- À facturer (commandes entreprises) ----------
+  function euro(n) { n = Number(n) || 0; return (n % 1 ? n.toFixed(2).replace('.', ',') : String(n)) + ' €'; }
+  function loadFacturer() {
+    post({ action: 'afacturer', code: state.code })
+      .then(function (res) {
+        if (!res.ok) { if (!codeError(res)) { $('factNote').className = 'note bad'; $('factNote').textContent = res.error || 'Réessaie dans un instant.'; } return; }
+        state.facturer = res.afacturer || [];
+        state.factLoaded = Date.now();
+        $('factNote').textContent = '';
+        renderFacturer();
+      })
+      .catch(function () { $('factNote').className = 'note bad'; $('factNote').textContent = 'Pas de connexion : réessaie.'; });
+  }
+  function facBlock(c) {
+    return [c.raison, 'SIRET : ' + (c.siret || '—'), c.factAdr, '',
+      'Commande Casa Rosa n° ' + c.id + ' — ' + c.repas + ' repas (' + c.joursLabel + ')',
+      'Montant : ' + euro(c.montant), 'TVA non applicable, art. 293 B du CGI'].filter(function (x) { return x !== undefined; }).join('\n');
+  }
+  function facCard(c) {
+    var done = !!c.facturee;
+    var a = el('article', 'fac' + (done ? ' done' : ''));
+    var top = el('div', 'fac-top');
+    top.appendChild(el('h3', 'fac-raison', c.raison || (c.prenom + ' ' + c.nom).trim() || ('Commande n° ' + c.id)));
+    top.appendChild(el('span', 'o-num', 'n° ' + c.id));
+    a.appendChild(top);
+    if (done) a.appendChild(el('span', 'fac-done-tag', 'Facturée le ' + c.facturee));
+    var dl = el('dl');
+    var add = function (k, v) { if (!v) return; dl.appendChild(el('dt', '', k)); dl.appendChild(el('dd', '', v)); };
+    add('SIRET', c.siret || '—');
+    add('Facturation', c.factAdr || '—');
+    add('Jour(s)', c.joursLabel);
+    add('Repas', String(c.repas));
+    if (c.statut && c.statut !== 'Validée') add('Statut', c.statut);
+    if (c.note) add('Remarque', c.note);
+    if (c.tel) add('Tél', c.tel);
+    if (c.email) add('E-mail', c.email);
+    a.appendChild(dl);
+    a.appendChild(el('p', 'fac-amount', euro(c.montant)));
+    a.appendChild(el('p', 'fac-tva', 'TVA non applicable, art. 293 B du CGI'));
+    var act = el('div', 'fac-act');
+    var cp = el('button', 'btn line', 'Copier les infos'); cp.type = 'button'; cp.dataset.act = 'copy'; cp.dataset.id = c.id; act.appendChild(cp);
+    if (done) { var u = el('button', 'btn line', 'Pas encore facturée'); u.type = 'button'; u.dataset.act = 'undo'; u.dataset.id = c.id; act.appendChild(u); }
+    else { var m = el('button', 'btn green', 'Marquer facturée'); m.type = 'button'; m.dataset.act = 'done'; m.dataset.id = c.id; act.appendChild(m); }
+    a.appendChild(act);
+    return a;
+  }
+  function renderFacturer() {
+    var todo = state.facturer.filter(function (c) { return !c.facturee; });
+    var fini = state.facturer.filter(function (c) { return c.facturee; });
+    $('factCount').textContent = todo.length ? String(todo.length) : '';
+    $('tabFacture').setAttribute('aria-label', 'À facturer' + (todo.length ? ', ' + todo.length + ' en attente' : ''));
+    var box = $('factList'); box.innerHTML = '';
+    if (!todo.length) box.appendChild(el('p', 'card empty muted', 'Aucune commande entreprise à facturer.'));
+    else todo.forEach(function (c) { box.appendChild(facCard(c)); });
+    $('factDoneWrap').hidden = !fini.length;
+    var db = $('factDone'); db.innerHTML = '';
+    fini.forEach(function (c) { db.appendChild(facCard(c)); });
+  }
+  function markFacturee(id, undo) {
+    state.factBusy = id;
+    var btn = document.querySelector('[data-act="' + (undo ? 'undo' : 'done') + '"][data-id="' + id + '"]');
+    if (btn) { btn.disabled = true; btn.textContent = undo ? 'Annulation…' : 'Enregistrement…'; }
+    post({ action: 'facturee', code: state.code, id: id, undo: undo })
+      .then(function (res) {
+        state.factBusy = null;
+        if (!res.ok) { if (!codeError(res)) { $('factNote').className = 'note bad'; $('factNote').textContent = res.error || 'Réessaie.'; renderFacturer(); } return; }
+        state.facturer = res.afacturer || [];
+        state.factLoaded = Date.now();
+        $('factNote').className = 'note ok';
+        $('factNote').textContent = undo ? 'Remise à facturer.' : 'Marquée comme facturée ✓';
+        renderFacturer();
+      })
+      .catch(function () { state.factBusy = null; $('factNote').className = 'note bad'; $('factNote').textContent = 'Pas de connexion : rien n’a changé.'; renderFacturer(); });
+  }
+  function facClick(e) {
+    var b = e.target.closest('button[data-act]');
+    if (!b || state.factBusy) return;
+    var id = Number(b.dataset.id), act = b.dataset.act;
+    var c = state.facturer.filter(function (x) { return x.id === id; })[0];
+    if (!c) return;
+    if (act === 'copy') {
+      var txt = facBlock(c);
+      var ok = function () { var o = b.textContent; b.textContent = 'Copié ✓'; setTimeout(function () { b.textContent = o; }, 2000); };
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(ok, function () {});
+      else { $('factNote').className = 'note'; $('factNote').textContent = txt; }
+      return;
+    }
+    if (act === 'done' || act === 'undo') markFacturee(id, act === 'undo');
+  }
+  $('factList').addEventListener('click', facClick);
+  $('factDone').addEventListener('click', facClick);
 
   // ---------- Weeks ----------
   function load(res) {
